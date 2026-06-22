@@ -17,11 +17,11 @@
 
 一个串口TTL转USB的模块
 
-![2](.\image\2.png)
+![2](https://raw.githubusercontent.com/mitokohaku/zte_unlocker/refs/heads/main/image/2.png)
 
 以及一个2.54x4的烧录夹
 
-![1](.\image\1.png)
+![1](https://raw.githubusercontent.com/mitokohaku/zte_unlocker/refs/heads/main/image/1.png)
 
 并且将光猫拆开备用
 
@@ -31,7 +31,7 @@
 
 将烧录夹以如图所示的样子夹上去，确保探针和通孔接触良好。
 
-![3](.\image\3.png)
+![3](https://raw.githubusercontent.com/mitokohaku/zte_unlocker/refs/heads/main/image/3.png)
 
 用万用表测量，一般情况下，左右两侧的孔是VCC和GND，中间两个是TX和RX
 
@@ -41,7 +41,7 @@
 
 串口模块插上电脑给模块打好驱动，此时电脑应该显示串口模块的COM口如下
 
-![4](.\image\4.png)
+![4](https://raw.githubusercontent.com/mitokohaku/zte_unlocker/refs/heads/main/image/4.png)
 
 用SecureCRT或者putty等串口通信软件连接这个串口，波特率115200其他参数均默认，此时主板没通电，应该没有任何输出
 
@@ -85,7 +85,7 @@
 
 从刚才导出的parameter_tags分区里提取出key
 
-![5](.\image\5.png)
+![5](https://raw.githubusercontent.com/mitokohaku/zte_unlocker/refs/heads/main/image/5.png)
 
 这个key是后续解密usercfg里配置文件的关键
 
@@ -103,11 +103,11 @@
 
 对usercfg.bin进行解压，得到以下文件
 
-![6](.\image\6.png)
+![6](https://raw.githubusercontent.com/mitokohaku/zte_unlocker/refs/heads/main/image/6.png)
 
 我们需要的光猫配置文件就在cfg文件夹里的db_user_cfg.xml
 
-![7](.\image\7.png)
+![7](https://raw.githubusercontent.com/mitokohaku/zte_unlocker/refs/heads/main/image/7.png)
 
 它就静静的躺在那里
 
@@ -117,13 +117,13 @@
 
 `./zxcfg -i db_user_cfg.xml -o db_user_cfg.txt -k <你刚才从paramtag提取出来的密钥>`
 
-![8](.\image\8.png)
+![8](https://raw.githubusercontent.com/mitokohaku/zte_unlocker/refs/heads/main/image/8.png)
 
 3个ok就代表数据已经被成功解包
 
 此时你已经可以从db_user_cfg.txt文件里找超密了
 
-![9](.\image\9.png)
+![9](https://raw.githubusercontent.com/mitokohaku/zte_unlocker/refs/heads/main/image/9.png)
 
 #### 6、第六步：修改配置文件
 
