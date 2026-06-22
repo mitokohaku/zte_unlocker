@@ -3,17 +3,17 @@
 U-Boot NAND dump 工具
 
 用法:
-    python3 uboot_nand_dump.py <串口设备> <NAND偏移> <长度> <输出文件名>
+    python3 uboot_nand_dump.py <串口设备> <NAND偏移> <长度> <输出文件名> [--load-addr 0xADDR]
 
 例如:
     python3 uboot_nand_dump.py /dev/ttyUSB0 0x500000 0x200000 parameter_tags.bin
     python3 uboot_nand_dump.py COM3 0x700000 0x200000 wlan.bin
-    python3 uboot_nand_dump.py /dev/ttyUSB0 0x900000 0x800000 usercfg.bin
+    python3 uboot_nand_dump.py /dev/ttyUSB0 0x900000 0x800000 usercfg.bin --load-addr 0x44000000
 
 流程:
     1. 打开串口，发送 Enter 确认进入 U-Boot 提示符
-    2. 发送 `nand read 0x88000000 <offset> <length>`，等待 "OK" 完成
-    3. 分块发送 `md.b 0x88000000+i <chunk>`，解析返回的 hex dump 文本
+    2. 发送 `nand read <load_addr> <offset> <length>`，等待 "OK" 完成
+    3. 分块发送 `md.b <load_addr>+i <chunk>`，解析返回的 hex dump 文本
     4. 拼接所有 bytes，写入输出文件
 """
 
@@ -28,8 +28,9 @@ except ImportError:
     print("缺少 pyserial，请先安装: pip install pyserial --break-system-packages")
     sys.exit(1)
 
-LOAD_ADDR = 0x88000000
-LOAD_ADDR = 0x44000000
+# 默认加载地址，可通过命令行 --load-addr 覆盖
+DEFAULT_LOAD_ADDR = 0x88000000
+
 # md 命令一次最多显示多少字节 (每行 16 bytes, 一次读取建议 4096 bytes = 256 行，足够快且不易卡顿)
 MD_CHUNK_BYTES = 0x1000  # 4096 bytes per md call
 
@@ -80,8 +81,8 @@ def send_cmd(ser, cmd, wait_prompt=True, extra_timeout=None, expect_substr=None)
     return buf.decode(errors="replace")
 
 
-def nand_read(ser, offset, length):
-    cmd = f"nand read 0x{LOAD_ADDR:x} 0x{offset:x} 0x{length:x}"
+def nand_read(ser, offset, length, load_addr):
+    cmd = f"nand read 0x{load_addr:x} 0x{offset:x} 0x{length:x}"
     print(f"[*] 发送: {cmd}")
     out = send_cmd(ser, cmd, extra_timeout=60, expect_substr="OK")
     print(out.strip())
@@ -152,12 +153,24 @@ def main():
     parser.add_argument("offset", help="NAND 起始偏移, 例如 0x500000")
     parser.add_argument("length", help="读取长度, 例如 0x200000")
     parser.add_argument("output", help="输出 bin 文件名")
+    parser.add_argument(
+        "--load-addr",
+        dest="load_addr",
+        default=hex(DEFAULT_LOAD_ADDR),
+        help=f"内存加载地址 (默认 0x{DEFAULT_LOAD_ADDR:x})，例如 --load-addr 0x44000000",
+    )
     args = parser.parse_args()
 
     offset = int(args.offset, 16) if args.offset.lower().startswith("0x") else int(args.offset)
     length = int(args.length, 16) if args.length.lower().startswith("0x") else int(args.length)
+    load_addr = (
+        int(args.load_addr, 16)
+        if args.load_addr.lower().startswith("0x")
+        else int(args.load_addr)
+    )
 
     print(f"[*] 打开串口 {args.port} @ {BAUDRATE}")
+    print(f"[*] 使用加载地址: 0x{load_addr:x}")
     ser = open_serial(args.port)
 
     try:
@@ -170,11 +183,11 @@ def main():
             # 不直接退出，给用户机会继续(可能是 prompt 格式不同)
 
         # Step 1: nand read 到内存
-        nand_read(ser, offset, length)
+        nand_read(ser, offset, length, load_addr)
 
         # Step 2: md.b 分块读出并解析
-        print(f"[*] 开始从内存 0x{LOAD_ADDR:x} 读取 {length} (0x{length:x}) bytes ...")
-        data = dump_memory(ser, LOAD_ADDR, length)
+        print(f"[*] 开始从内存 0x{load_addr:x} 读取 {length} (0x{length:x}) bytes ...")
+        data = dump_memory(ser, load_addr, length)
 
         # Step 3: 写入文件
         with open(args.output, "wb") as f:
