@@ -1,0 +1,2 @@
+# zte_unlocker
+針對ZTE的FTTR光貓，通過TTL提取分區，以及從parameter tags分區中提取配置文件加密密鑰，對usercfg分區進行解包及重新打包
